@@ -1,117 +1,60 @@
-# Jira MCP Server + deploy
+# Jira MCP Server
 
-A Model Context Protocol (MCP) server for integrating AI applications with Jira Cloud, enabling programmatic management of Epics, Stories, Tasks, and Sprints.
+A [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that exposes Jira Cloud to Claude and other LLM agents — enabling programmatic management of Epics, Stories, Tasks, and Sprints directly from an AI chat or agentic workflow.
 
-## Python Environment Setup
+**Stack:** Node.js, TypeScript, Fastify, PostgreSQL, Docker, Liquibase
 
-This project uses a Python virtual environment for development. Follow the steps below to set up and activate the Python environment.
+## What it does
 
-### Prerequisites
+- Exposes Jira Cloud operations as MCP tools (create/update/query issues, manage sprints, epics)
+- Persists conversation context and tool history in PostgreSQL
+- Deployable as a Docker container alongside your MCP client
 
-- Python 3.9 or higher
-- Cursor IDE (or VS Code) with Python extension installed
-
-### Step 1: Create Python Virtual Environment
-
-If the virtual environment doesn't exist, create it using:
+## Quick start
 
 ```bash
-python3 -m venv .venv
+# 1. Copy env template and fill in your Jira credentials
+cp .env.example .env
+
+# 2. Start with Docker Compose (includes Postgres)
+docker-compose up
+
+# 3. Run database migrations
+docker-compose --profile migrate run --rm liquibase
 ```
 
-Or on Windows:
+## Configuration
+
+Required env vars (see `.env.example`):
+
+| Variable | Description |
+|---|---|
+| `JIRA_BASE_URL` | Your Jira Cloud URL (e.g. `https://yourorg.atlassian.net`) |
+| `JIRA_EMAIL` | Atlassian account email |
+| `JIRA_API_TOKEN` | Jira API token (generate at id.atlassian.com) |
+| `POSTGRES_PASSWORD` | Database password |
+
+## Development
 
 ```bash
-python -m venv .venv
+npm install
+npm run start:dev    # watch mode
+npm run test         # unit tests
+npm run test:e2e     # e2e tests
+npm run build        # compile to dist/
 ```
 
-This will create a `.venv` directory in the project root containing an isolated Python environment.
+## MCP client setup
 
-### Step 2: Enable Automatic Environment Activation in Cursor/VS Code
-
-To automatically activate the Python virtual environment when opening a terminal in Cursor IDE:
-
-1. Open Cursor IDE settings:
-   - Press `Cmd+,` (macOS) or `Ctrl+,` (Windows/Linux)
-   - Or go to **Cursor** → **Settings** → **Settings**
-
-2. Search for `python.terminal.activateEnvironment`
-
-3. Check the box to enable **"Python: Terminal Activate Environment"**
-
-   This setting will automatically activate the `.venv` virtual environment whenever you open a new terminal in Cursor IDE.
-
-4. Alternatively, you can add this to your workspace settings (`.vscode/settings.json`):
+Add to your MCP client config (e.g. Claude Code `.mcp.json`):
 
 ```json
 {
-  "python.terminal.activateEnvironment": true
+  "mcpServers": {
+    "jira": {
+      "command": "docker",
+      "args": ["run", "--rm", "-i", "--env-file", ".env", "jira-mcp"]
+    }
+  }
 }
 ```
-
-### Step 3: Manual Activation (Alternative Method)
-
-If automatic activation is not enabled, you can manually activate the virtual environment:
-
-**On macOS/Linux:**
-```bash
-source .venv/bin/activate
-```
-
-**On Windows (Command Prompt):**
-```cmd
-.venv\Scripts\activate.bat
-```
-
-**On Windows (PowerShell):**
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-After activation, you should see `(.venv)` at the beginning of your terminal prompt, indicating the virtual environment is active.
-
-### Step 4: Verify Installation
-
-To verify the virtual environment is active and working:
-
-```bash
-which python    # macOS/Linux - should show path to .venv/bin/python
-where python    # Windows - should show path to .venv\Scripts\python.exe
-python --version
-```
-
-### Deactivating the Virtual Environment
-
-To deactivate the virtual environment (when manually activated):
-
-```bash
-deactivate
-```
-
-## Project Structure
-
-```
-.
-├── .venv/                  # Python virtual environment (git-ignored)
-├── dev-Repositories/       # Development repositories (git-ignored)
-├── docs/                   # Project documentation
-│   ├── architecture/       # Architecture documentation
-│   ├── prd/                # Product Requirements Documents
-│   └── stories/            # User stories
-└── README.md               # This file
-```
-
-## Additional Resources
-
-- [Project Documentation](./docs/)
-- [Architecture Documentation](./docs/architecture.md)
-- [Product Requirements Document](./docs/prd.md)
-
-## Notes
-
-- The `.venv` directory is already included in `.gitignore` and will not be committed to version control
-- Each developer should create their own virtual environment
-- Python packages installed in the virtual environment are isolated to this project
-
-
-
