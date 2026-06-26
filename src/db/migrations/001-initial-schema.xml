@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.25.xsd">
+    
+    <changeSet id="001-initial-schema" author="dev-agent">
+        <comment>Create event_store table with indexes and constraints</comment>
+        
+        <!-- Event Store Table -->
+        <createTable tableName="event_store">
+            <column name="event_id" type="UUID" defaultValueComputed="gen_random_uuid()">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="correlation_id" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tool_name" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="issue_keys" type="TEXT[]" defaultValueComputed="ARRAY[]::TEXT[]">
+                <constraints nullable="false"/>
+            </column>
+            <column name="operation" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="before_state" type="JSONB" defaultValueComputed="'{}'::JSONB">
+                <constraints nullable="false"/>
+            </column>
+            <column name="after_state" type="JSONB" defaultValueComputed="'{}'::JSONB">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="timestamp" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="(NOW() AT TIME ZONE 'UTC')">
+                <constraints nullable="false"/>
+            </column>
+            <column name="original_event_id" type="UUID">
+                <constraints nullable="true"/>
+            </column>
+        </createTable>
+        
+        <!-- CHECK Constraints -->
+        <sql>
+            ALTER TABLE event_store ADD CONSTRAINT event_store_operation_check 
+            CHECK (operation IN ('CREATE', 'UPDATE', 'DELETE', 'TRANSITION', 'ASSIGN_SPRINT', 'REMOVE_SPRINT', 'ROLLBACK'));
+        </sql>
+        
+        <sql>
+            ALTER TABLE event_store ADD CONSTRAINT event_store_status_check 
+            CHECK (status IN ('SUCCESS', 'FAILED', 'ROLLED_BACK'));
+        </sql>
+        
+        <sql>
+            ALTER TABLE event_store ADD CONSTRAINT event_store_rollback_check 
+            CHECK ((operation = 'ROLLBACK' AND original_event_id IS NOT NULL) OR (operation != 'ROLLBACK' AND original_event_id IS NULL));
+        </sql>
+        
+        <!-- Foreign Key for Rollback Tracking -->
+        <addForeignKeyConstraint 
+            baseTableName="event_store"
+            baseColumnNames="original_event_id"
+            referencedTableName="event_store"
+            referencedColumnNames="event_id"
+            constraintName="fk_event_store_original_event"
+            onDelete="RESTRICT"/>
+        
+        <!-- Indexes -->
+        <createIndex tableName="event_store" indexName="idx_event_store_correlation_id">
+            <column name="correlation_id"/>
+        </createIndex>
+        
+        <createIndex tableName="event_store" indexName="idx_event_store_timestamp">
+            <column name="timestamp" descending="true"/>
+        </createIndex>
+        
+        <sql>
+            CREATE INDEX idx_event_store_issue_keys ON event_store USING GIN(issue_keys);
+        </sql>
+        
+        <createIndex tableName="event_store" indexName="idx_event_store_status">
+            <column name="status"/>
+        </createIndex>
+        
+        <createIndex tableName="event_store" indexName="idx_event_store_tool_name">
+            <column name="tool_name"/>
+        </createIndex>
+        
+        <sql>
+            CREATE INDEX idx_event_store_original_event_id ON event_store(original_event_id) 
+            WHERE original_event_id IS NOT NULL;
+        </sql>
+        
+        <createIndex tableName="event_store" indexName="idx_event_store_status_timestamp">
+            <column name="status"/>
+            <column name="timestamp" descending="true"/>
+        </createIndex>
+        
+        <sql>
+            CREATE INDEX idx_event_store_after_state ON event_store USING GIN(after_state);
+        </sql>
+        
+        <sql>
+            CREATE INDEX idx_event_store_before_state ON event_store USING GIN(before_state);
+        </sql>
+    </changeSet>
+</databaseChangeLog>

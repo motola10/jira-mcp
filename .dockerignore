@@ -1,0 +1,31 @@
+# Dependencies and build artifacts
+node_modules
+dist
+npm-debug.log*
+
+# Environment and secrets (never bake into image)
+.env
+.env.*
+!.env.example
+
+# Tests and dev tooling
+tests
+*.test.ts
+coverage
+.vitest
+
+# Version control and IDE
+.git
+.gitignore
+.dockerignore
+.cursor
+.vscode
+*.md
+!README.md
+
+# Documentation and non-runtime docs
+docs
+
+# Misc
+.DS_Store
+*.log

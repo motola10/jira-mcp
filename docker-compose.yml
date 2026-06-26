@@ -1,0 +1,65 @@
+# Docker Compose: MCP Jira service + PostgreSQL
+# One file for local development and production (configuration via env vars).
+# Local: copy .env.example to .env, set vars, run: docker compose up
+# Production: set env (e.g. CI/server); image from MCP_JIRA_IMAGE or versions.yml
+
+services:
+  postgres:
+    image: postgres:15.5-alpine
+    container_name: jira-mcp-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-jira_mcp}
+      POSTGRES_USER: ${POSTGRES_USER:-jira_mcp_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jira_mcp_user} -d ${POSTGRES_DB:-jira_mcp}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - jira-mcp-network
+    restart: unless-stopped
+
+  mcp-jira:
+    image: ${MCP_JIRA_IMAGE:-svc-mcp-jira:local}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jira-mcp-server
+    environment:
+      # Required – Jira
+      JIRA_BASE_URL: ${JIRA_BASE_URL:-https://ito-lite-project.atlassian.net/}
+      JIRA_USER_EMAIL: ${JIRA_USER_EMAIL:-tommy.hidayat10@gmail.com}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-ATATT3xFfGF06D5JafftGI6yMWoFFI8XNOcNP8SDWme0Kt0MykwD6z2ku29EzyNL62-OWEvajGukzkQIq8NG3oU8ygdOo-UH3r06uUamlz8fSskM-BY9oDS-i1GwydtjzdRO4nffCn6nFwOJZhNx-ctIh5mnv3jSra9QiOCYZxYbCD7iNFRYbAY=96E6FF91}
+      # Required – Database (compose builds URL from postgres service)
+      DATABASE_URL: postgresql://${POSTGRES_USER:-jira_mcp_user}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-jira_mcp}
+      # Optional – Jira defaults
+      JIRA_DEFAULT_PROJECT_KEY: ${JIRA_DEFAULT_PROJECT_KEY:-}
+      JIRA_DEFAULT_SPRINT_NAME: ${JIRA_DEFAULT_SPRINT_NAME:-}
+      JIRA_BOARD_ID: ${JIRA_BOARD_ID:-}
+      # HTTP+SSE transport so /health is available for healthcheck
+      MCP_TRANSPORT: ${MCP_TRANSPORT:-sse}
+      PORT: ${PORT:-3000}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3000/health', (r) => { process.exit(r.statusCode === 200 ? 0 : 1); }).on('error', () => process.exit(1));"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - jira-mcp-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  jira-mcp-network:
+    driver: bridge

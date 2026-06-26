@@ -1,0 +1,96 @@
+# Status-to-Category Mapping Configuration
+#
+# This configuration file maps Jira workflow statuses to derived categories
+# used by the analyze_user_activity tool for grouping issues by meaningful categories.
+#
+# Format:
+#   - project_key: (Optional) Jira project key (e.g., "BMAD", "PROJ"). 
+#                 If omitted, mapping applies to all projects (global mapping)
+#   - status_name: (Required) Jira status name as it appears in Jira 
+#                 (e.g., "To Do", "In Progress", "Blocked")
+#   - category: (Required) Derived category - one of: not_started, in_progress, blocked_or_pending
+#
+# Precedence:
+#   - Project-specific mappings (with project_key) take precedence over global mappings (without project_key)
+#   - If a status is not found in project-specific mappings, the system falls back to global mappings
+#   - If a status is not found in any mapping, it defaults to "blocked_or_pending" and logs a warning
+#
+# Categories:
+#   - not_started: Issues that haven't been started (e.g., "To Do", "Backlog", "Open")
+#   - in_progress: Issues currently being worked on (e.g., "In Progress", "In Review", "Testing")
+#   - blocked_or_pending: Issues that are blocked, pending, or waiting 
+#                        (e.g., "Blocked", "Pending", "Waiting for Review")
+
+# =============================================================================
+# Global Mappings (apply to all projects unless overridden by project-specific mapping)
+# =============================================================================
+
+- status_name: "To Do"
+  category: not_started
+
+- status_name: "Backlog"
+  category: not_started
+
+- status_name: "Open"
+  category: not_started
+
+- status_name: "In Progress"
+  category: in_progress
+
+- status_name: "In Review"
+  category: in_progress
+
+- status_name: "Testing"
+  category: in_progress
+
+- status_name: "Done"
+  category: in_progress
+
+- status_name: "Closed"
+  category: in_progress
+
+- status_name: "Blocked"
+  category: blocked_or_pending
+
+- status_name: "Pending"
+  category: blocked_or_pending
+
+- status_name: "Waiting for Review"
+  category: blocked_or_pending
+
+# =============================================================================
+# Project-Specific Mappings (override global mappings for specific projects)
+# =============================================================================
+#
+# Uncomment and customize these examples for your projects:
+#
+# - project_key: BMAD
+#   status_name: "To Do"
+#   category: not_started
+#
+# - project_key: BMAD
+#   status_name: "In Progress"
+#   category: in_progress
+#
+# - project_key: BMAD
+#   status_name: "Blocked"
+#   category: blocked_or_pending
+#
+# - project_key: PROJ
+#   status_name: "Backlog"
+#   category: not_started
+#
+# - project_key: PROJ
+#   status_name: "Active"
+#   category: in_progress
+#
+# =============================================================================
+# Notes
+# =============================================================================
+#
+# 1. Status names are case-sensitive and must match exactly as they appear in Jira
+# 2. Project keys are case-sensitive (typically uppercase, e.g., "BMAD")
+# 3. Add project-specific mappings if your project uses custom status names
+# 4. Global mappings provide defaults for all projects
+# 5. If a status is not mapped, it defaults to "blocked_or_pending" with a warning log
+#

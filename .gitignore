@@ -1,0 +1,10 @@
+# Ignore dev-Repositories folder and its contents
+@dev-Repositories/
+dev-Repositories/
+
+# Python virtual environment
+.venv/
+venv/
+ENV/
+env/
+

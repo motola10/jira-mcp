@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.25.xsd">
+    
+    <changeSet id="002-create-branch-mapping-table" author="dev-agent">
+        <comment>Create branch_mapping table with indexes and constraints</comment>
+        
+        <!-- Branch Mapping Table -->
+        <createTable tableName="branch_mapping">
+            <column name="id" type="UUID" defaultValueComputed="gen_random_uuid()">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="issue_key" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="repo" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="branch" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="timestamp" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="(NOW() AT TIME ZONE 'UTC')">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <!-- Unique Constraint: One issue per branch (allows reassignment via UPDATE) -->
+        <addUniqueConstraint 
+            tableName="branch_mapping"
+            columnNames="repo, branch"
+            constraintName="branch_mapping_unique_branch"/>
+        
+        <!-- CHECK Constraint: Validate Jira issue key format (PROJECT-123) -->
+        <sql>
+            ALTER TABLE branch_mapping ADD CONSTRAINT branch_mapping_issue_key_format 
+            CHECK (issue_key ~ '^[A-Z]+-[0-9]+$');
+        </sql>
+        
+        <!-- Indexes for Performance -->
+        <!-- Index on issue_key for reverse lookups (branches for issue) -->
+        <createIndex tableName="branch_mapping" indexName="idx_branch_mapping_issue_key">
+            <column name="issue_key"/>
+        </createIndex>
+        
+        <!-- Composite index on (repo, branch) for forward lookups and uniqueness enforcement -->
+        <createIndex tableName="branch_mapping" indexName="idx_branch_mapping_repo_branch">
+            <column name="repo"/>
+            <column name="branch"/>
+        </createIndex>
+        
+        <!-- Index on timestamp for chronological queries -->
+        <createIndex tableName="branch_mapping" indexName="idx_branch_mapping_timestamp">
+            <column name="timestamp" descending="true"/>
+        </createIndex>
+        
+        <!-- Composite index on (issue_key, timestamp DESC) for latest branches per issue -->
+        <createIndex tableName="branch_mapping" indexName="idx_branch_mapping_issue_timestamp">
+            <column name="issue_key"/>
+            <column name="timestamp" descending="true"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

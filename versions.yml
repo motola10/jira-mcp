@@ -1,0 +1,11 @@
+# versions.yml - Image tag for MCP Jira server at deploy time
+#
+# Docker Compose (or other deploy) can reference this file to pin the image.
+# CI (Story 9.1) will push images tagged with version and commit SHA; update
+# the tag here after a release or use MCP_JIRA_IMAGE env var to override.
+#
+# Example: registry.gitlab.com/group/project/svc-mcp-jira:v0.1.0-abc1234
+
+services:
+  mcp-jira:
+    image: svc-mcp-jira:latest
